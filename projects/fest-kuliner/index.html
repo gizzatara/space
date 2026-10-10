@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Fest Kuliner - 3D Street View</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #cfe4ff;
+      touch-action: none;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #c {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #c.dragging {
+      cursor: grabbing;
+    }
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #141820;
+      color: #f3f4f6;
+      z-index: 30;
+      transition: opacity 0.4s ease;
+      padding: 20px;
+      text-align: center;
+    }
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+      color: #e5e7eb;
+    }
+    .progress-track {
+      width: min(260px, 80vw);
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: #38bdf8;
+      transition: width 0.15s ease;
+    }
+    .progress-text {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    #perf {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      color: #e2e8f0;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      z-index: 15;
+      line-height: 1.35;
+    }
+    #perf strong {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    #hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    #joystick-zone {
+      position: fixed;
+      bottom: 28px;
+      left: 24px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      z-index: 20;
+    }
+    #joystick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+    @media (pointer: coarse), (max-width: 900px) {
+      #joystick-zone {
+        display: flex;
+      }
+      #hint {
+        font-size: 11px;
+        padding: 5px 11px;
+        bottom: 10px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-title">Memuat Model 3D Fest Kuliner (.dae)...</div>
+    <div class="progress-track">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="progress-text" id="progress-text">0%</div>
+  </div>
+
+  <div id="perf">
+    <strong id="fps-val">--</strong> FPS &nbsp;|&nbsp; <span id="ms-val">--</span> ms
+  </div>
+
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <div id="hint">
+    WASD / Panah: Jalan &nbsp;•&nbsp; Drag: Lihat Sekitar &nbsp;•&nbsp; Scroll: Maju/Mundur
+  </div>
+
+  <canvas id="c"></canvas>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const canvas = document.getElementById('c');
+    const loaderEl = document.getElementById('loader');
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-text');
+    const fpsValEl = document.getElementById('fps-val');
+    const msValEl = document.getElementById('ms-val');
+    const hintEl = document.getElementById('hint');
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+
+    const isMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      window.matchMedia('(pointer: coarse)').matches;
+
+    if (isMobile) {
+      hintEl.innerHTML = 'Analog Kiri: Jalan &nbsp;•&nbsp; Geser Layar: Lihat Sekitar';
+    }
+
+    // 1. Renderer Cerah & Tajam (ACESFilmic dengan Exposure 1.0)
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !isMobile,
+      powerPreference: 'high-performance',
+      logarithmicDepthBuffer: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // 2. Scene Siang Hari Cerah
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xd2e7ff);
+    scene.fog = new THREE.Fog(0xd2e7ff, 150, 420);
+
+    // Environment Lighting (IBL) cukup terang agar suasana hidup tapi tidak membuat bayangan pucat
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.32;
+    pmremGenerator.dispose();
+
+    // 3. Pencahayaan Siang Hari Seimbang (Cerah seperti awal, tapi bayangan tetap punya kontras)
+    const hemiLight = new THREE.HemisphereLight(0xf0f7ff, 0x968c7e, 0.75);
+    hemiLight.position.set(0, 80, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7e8, 1.85);
+    sunLight.position.set(65, 95, -25);
+    sunLight.target.position.set(20, 0, -85);
+    sunLight.castShadow = true;
+    const shadowSize = isMobile ? 2048 : 4096;
+    sunLight.shadow.mapSize.set(shadowSize, shadowSize);
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.03;
+
+    const sc = sunLight.shadow.camera;
+    sc.near = 10;
+    sc.far = 240;
+    sc.left = -95;
+    sc.right = 95;
+    sc.top = 95;
+    sc.bottom = -95;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    const fillLight = new THREE.DirectionalLight(0xc8e0ff, 0.48);
+    fillLight.position.set(-55, 65, -145);
+    fillLight.target.position.set(20, 0, -85);
+    scene.add(fillLight);
+    scene.add(fillLight.target);
+
+    // 4. Kamera Sudut Pandang Jalan (Eye-level = 1.7m di atas permukaan jalan)
+    const EYE_HEIGHT = 1.7;
+    const camera = new THREE.PerspectiveCamera(
+      65,
+      window.innerWidth / window.innerHeight,
+      0.2,
+      450
+    );
+
+    camera.position.set(-5.2, EYE_HEIGHT, -58.0);
+    let yaw = 0.0;
+    let pitch = 0.02;
+    let targetYaw = yaw;
+    let targetPitch = pitch;
+
+    function updateCameraRotation() {
+      const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+    }
+    updateCameraRotation();
+
+    // 5. Load Model Collada (.dae) + Highlight Protection khusus warna/tekstur mendekati putih
+    const groundMeshes = [];
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobile ? 4 : 16);
+
+    let loadedModel = null;
+    const manager = new THREE.LoadingManager();
+
+    manager.onLoad = () => {
+      if (!loadedModel) return;
+
+      loadedModel.traverse((node) => {
+        if (!node.isMesh) return;
+
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        for (const mat of mats) {
+          if (!mat) continue;
+
+          mat.side = THREE.FrontSide;
+          mat.shadowSide = THREE.FrontSide;
+
+          if (mat.map) {
+            mat.map.wrapS = THREE.RepeatWrapping;
+            mat.map.wrapT = THREE.RepeatWrapping;
+            mat.map.colorSpace = THREE.SRGBColorSpace;
+            mat.map.anisotropy = maxAnisotropy;
+            mat.map.needsUpdate = true;
+
+            const src = (mat.map.image?.currentSrc || mat.map.image?.src || '').toLowerCase();
+            if (src.includes('standard_1.png') || src.includes('merlion')) {
+              mat.alphaTest = 0.35;
+              mat.transparent = false;
+            }
+            if (
+              src.includes('asphalt') ||
+              src.includes('tile') ||
+              src.includes('concrete') ||
+              src.includes('blacktop') ||
+              src.includes('carpet')
+            ) {
+              groundMeshes.push(node);
+            }
+          }
+          mat.needsUpdate = true;
+        }
+      });
+
+      loaderEl.classList.add('hidden');
+    };
+
+    const colladaLoader = new ColladaLoader(manager);
+
+    function upgradeMaterial(oldMat) {
+      if (!oldMat) return oldMat;
+      if (oldMat.userData && oldMat.userData.upgradedMat) {
+        return oldMat.userData.upgradedMat;
+      }
+
+      const map = oldMat.map || null;
+      if (map) {
+        map.wrapS = THREE.RepeatWrapping;
+        map.wrapT = THREE.RepeatWrapping;
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = maxAnisotropy;
+      }
+
+      const isGlass = oldMat.transparent && oldMat.opacity < 0.95;
+
+      // Warna normal tetap cerah 100%, hanya warna polos yang terlalu putih (>0.88) yang diturunkan sedikit ke 0.88
+      let baseColor = new THREE.Color(0xffffff);
+      if (!map && oldMat.color) {
+        baseColor.copy(oldMat.color);
+        const maxCh = Math.max(baseColor.r, baseColor.g, baseColor.b);
+        if (maxCh > 0.88) {
+          baseColor.multiplyScalar(0.88 / maxCh);
+        }
+      }
+
+      const stdMat = new THREE.MeshStandardMaterial({
+        name: oldMat.name || '',
+        color: baseColor,
+        map: map,
+        roughness: isGlass ? 0.25 : 0.9,
+        metalness: 0.0,
+        envMapIntensity: isGlass ? 0.6 : 0.25,
+        side: THREE.FrontSide,
+        shadowSide: THREE.FrontSide,
+        transparent: isGlass,
+        opacity: isGlass ? Math.max(oldMat.opacity ?? 0.5, 0.4) : 1.0
+      });
+
+      // Soft-knee khusus piksel terang: tekstur gelap & menengah tetap 100% terang normal,
+      // HANYA piksel yang mendekati putih (> 0.65) yang dijaga kontrasnya agar detailnya tidak hilang
+      stdMat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `
+          #ifdef USE_MAP
+            vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+            vec3 c = sampledDiffuseColor.rgb;
+            vec3 hi = max( c - vec3( 0.65 ), vec3( 0.0 ) ) / 0.35;
+            sampledDiffuseColor.rgb = min( c, vec3( 0.65 ) ) + pow( hi, vec3( 1.35 ) ) * 0.23;
+            diffuseColor *= sampledDiffuseColor;
+          #endif
+          `
+        );
+      };
+
+      oldMat.userData = oldMat.userData || {};
+      oldMat.userData.upgradedMat = stdMat;
+      return stdMat;
+    }
+
+    colladaLoader.load(
+      './fest kuliner.dae',
+      (collada) => {
+        const model = collada.scene;
+        const linesToRemove = [];
+
+        model.traverse((node) => {
+          if (node.isLine || node.isLineSegments) {
+            linesToRemove.push(node);
+            return;
+          }
+
+          if (!node.isMesh) return;
+
+          node.castShadow = true;
+          node.receiveShadow = true;
+
+          if (Array.isArray(node.material)) {
+            node.material = node.material.map(upgradeMaterial);
+          } else if (node.material) {
+            node.material = upgradeMaterial(node.material);
+          }
+        });
+
+        for (const line of linesToRemove) {
+          if (line.parent) line.parent.remove(line);
+        }
+
+        loadedModel = model;
+        scene.add(model);
+        model.updateMatrixWorld(true);
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+          progressBar.style.width = pct + '%';
+          const mbLoaded = (xhr.loaded / (1024 * 1024)).toFixed(1);
+          const mbTotal = (xhr.total / (1024 * 1024)).toFixed(1);
+          progressText.textContent = `${pct}% (${mbLoaded} / ${mbTotal} MB)`;
+        } else {
+          const mb = (xhr.loaded / (1024 * 1024)).toFixed(1);
+          progressText.textContent = mb + ' MB';
+        }
+      },
+      (err) => {
+        console.error('Gagal memuat fest kuliner.dae:', err);
+        progressText.textContent = 'Gagal memuat file DAE.';
+      }
+    );
+
+    // 6. Kontrol Keyboard + Mouse (Desktop)
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => keys.add(e.code));
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('blur', () => keys.clear());
+
+    let lookPointerId = null;
+    let prevX = 0;
+    let prevY = 0;
+    const LOOK_SENSITIVITY = isMobile ? 0.0042 : 0.003;
+    const MAX_PITCH = Math.PI * 0.44;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (lookPointerId !== null) return;
+      lookPointerId = e.pointerId;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lookPointerId) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+
+      targetYaw -= dx * LOOK_SENSITIVITY;
+      targetPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, targetPitch - dy * LOOK_SENSITIVITY));
+    });
+
+    function stopLook(e) {
+      if (e.pointerId !== lookPointerId) return;
+      lookPointerId = null;
+      canvas.classList.remove('dragging');
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    }
+    canvas.addEventListener('pointerup', stopLook);
+    canvas.addEventListener('pointercancel', stopLook);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // 7. Kontrol Analog Virtual (Mobile Multi-Touch: kiri jalan, kanan lihat sekitar)
+    let joyPointerId = null;
+    let joyCenterX = 0;
+    let joyCenterY = 0;
+    let joyX = 0;
+    let joyY = 0;
+    const JOY_MAX_RADIUS = 38;
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      const rect = joystickZone.getBoundingClientRect();
+      joyCenterX = rect.left + rect.width / 2;
+      joyCenterY = rect.top + rect.height / 2;
+      joystickZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.stopPropagation();
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    function resetJoystick(e) {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyX = 0;
+      joyY = 0;
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+      if (joystickZone.hasPointerCapture(e.pointerId)) {
+        joystickZone.releasePointerCapture(e.pointerId);
+      }
+    }
+    joystickZone.addEventListener('pointerup', resetJoystick);
+    joystickZone.addEventListener('pointercancel', resetJoystick);
+
+    function updateJoystick(clientX, clientY) {
+      let dx = clientX - joyCenterX;
+      let dy = clientY - joyCenterY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX_RADIUS) {
+        dx = (dx / dist) * JOY_MAX_RADIUS;
+        dy = (dy / dist) * JOY_MAX_RADIUS;
+      }
+      joystickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      joyX = dx / JOY_MAX_RADIUS;
+      joyY = dy / JOY_MAX_RADIUS;
+    }
+
+    let scrollVelocity = 0;
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        scrollVelocity += -Math.sign(e.deltaY) * 3.5;
+      },
+      { passive: false }
+    );
+
+    const downRay = new THREE.Raycaster(
+      new THREE.Vector3(),
+      new THREE.Vector3(0, -1, 0),
+      0,
+      5.0
+    );
+    let currentGroundY = 0.0;
+
+    const clock = new THREE.Clock();
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const moveVec = new THREE.Vector3();
+
+    let frameCount = 0;
+    let accTime = 0;
+
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.1);
+
+      frameCount++;
+      accTime += dt;
+      if (accTime >= 0.4) {
+        const fps = Math.round(frameCount / accTime);
+        const ms = ((accTime / frameCount) * 1000).toFixed(1);
+        fpsValEl.textContent = fps;
+        msValEl.textContent = ms;
+        frameCount = 0;
+        accTime = 0;
+      }
+
+      const rotLerp = 1 - Math.exp(-18 * dt);
+      yaw += (targetYaw - yaw) * rotLerp;
+      pitch += (targetPitch - pitch) * rotLerp;
+      updateCameraRotation();
+
+      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+      right.set(Math.cos(yaw), 0, -Math.sin(yaw)).normalize();
+
+      moveVec.set(0, 0, 0);
+      if (keys.has('KeyW') || keys.has('ArrowUp')) moveVec.add(forward);
+      if (keys.has('KeyS') || keys.has('ArrowDown')) moveVec.sub(forward);
+      if (keys.has('KeyD') || keys.has('ArrowRight')) moveVec.add(right);
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) moveVec.sub(right);
+
+      if (Math.abs(joyX) > 0.05 || Math.abs(joyY) > 0.05) {
+        moveVec.addScaledVector(forward, -joyY);
+        moveVec.addScaledVector(right, joyX);
+      }
+
+      const isFast = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const walkSpeed = isFast ? 14.0 : 6.5;
+
+      if (moveVec.lengthSq() > 0) {
+        if (moveVec.lengthSq() > 1) moveVec.normalize();
+        camera.position.addScaledVector(moveVec, walkSpeed * dt);
+      }
+
+      if (Math.abs(scrollVelocity) > 0.01) {
+        camera.position.addScaledVector(forward, scrollVelocity * dt);
+        scrollVelocity *= Math.exp(-8 * dt);
+      } else {
+        scrollVelocity = 0;
+      }
+
+      if (groundMeshes.length > 0) {
+        downRay.ray.origin.set(camera.position.x, camera.position.y + 0.5, camera.position.z);
+        const hits = downRay.intersectObjects(groundMeshes, false);
+        if (hits.length > 0) {
+          const hitY = hits[0].point.y;
+          if (hitY >= -0.5 && hitY <= 1.2) {
+            currentGroundY = hitY;
+          }
+        }
+      }
+      const targetY = currentGroundY + EYE_HEIGHT;
+      camera.position.y += (targetY - camera.position.y) * (1 - Math.exp(-10 * dt));
+
+      renderer.render(scene, camera);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
