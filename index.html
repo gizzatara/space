@@ -1,315 +1,136 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Gizzatara — Hybrid Designer & Creative Technologist</title>
-  <meta name="description" content="Portfolio Gizzatara — Hybrid Designer dan Creative Technologist. Spesialis web immersive, multimedia, dan visual storytelling." />
+  <meta name="description" content="Portfolio of Gizzatara (Gizza Ardhana Megantara) — Hybrid Designer & Creative Technologist based in Madiun, ID. Program Director at Kongan Kooperatif." />
   
-  <!-- Google Fonts -->
+  <!-- Open Graph & Social Cards -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://gizzatara.space/" />
+  <meta property="og:title" content="Gizzatara — Hybrid Designer & Creative Technologist" />
+  <meta property="og:description" content="Portfolio of Gizzatara (Gizza Ardhana Megantara) — Interactive 3D, WebGL Shaders & Live Satirical Browser Experiences. Program Director at Kongan Kooperatif." />
+  <meta property="og:image" content="https://gizzatara.space/assets/projects/samudera-harapan.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Gizzatara — Hybrid Designer & Creative Technologist" />
+  <meta name="twitter:description" content="Portfolio of Gizzatara — Interactive 3D, WebGL Shaders & Live Satirical Browser Experiences." />
+  <meta name="twitter:image" content="https://gizzatara.space/assets/projects/samudera-harapan.png" />
+  <meta name="theme-color" content="#060709" />
+  <link rel="canonical" href="https://gizzatara.space/" />
+
+  <!-- Clean SVG Favicon Data URI -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='none' stroke='%23ff2a55' stroke-width='8'/><circle cx='50' cy='50' r='16' fill='%23ff2a55'/></svg>" />
+
+  <!-- Geometric & Monospace Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- Global Background Canvas -->
-  <canvas id="bg-canvas"></canvas>
+  <!-- Fullscreen Three.js WebGL Canvas -->
+  <canvas id="webgl-canvas"></canvas>
 
-  <!-- Custom Cursor (TargetCursor) -->
-  <div id="target-cursor">
-    <div class="cursor-ring"></div>
-    <div class="cursor-dot"></div>
+  <!-- Interactive Drag & Orbit Hint (Auto-fades on user interaction) -->
+  <div class="center-hint" id="dragHint">
+    [ DRAG TO ROTATE 3D SPATIAL GALAXY ]<br>
+    <span class="sub-hint">CLICK PARTICLES / NODES TO INSPECT</span>
   </div>
 
-  <!-- CRT Vignette & Screen Overlay -->
-  <div id="crt-overlay"></div>
-
-  <!-- ===== NAVIGATION ===== -->
-  <nav id="navbar" class="cursor-target">
-    <span class="nav-logo cursor-target">GIZZATARA</span>
-    <ul class="nav-links">
-      <li><a href="#about" class="cursor-target">About</a></li>
-      <li><a href="#arcade" class="cursor-target">Arcade</a></li>
-      <li><a href="#projects" class="cursor-target">Projects</a></li>
-      <li><a href="#contact" class="cursor-target">Contact</a></li>
-    </ul>
-    <button id="crt-toggle" class="btn-crt cursor-target">CRT: OFF</button>
-  </nav>
-
-  <!-- ===== HERO ===== -->
-  <section id="hero">
-    <div class="hero-content">
-      <div class="hero-badge">✦ Hybrid Designer & Creative Technologist</div>
-      <h1 class="hero-title shiny-text">Gizzatara</h1>
-      <!-- TextType Animated Subtitle -->
-      <p class="hero-sub">
-        Merancang ruang fisik dan digital — <span id="hero-type-text"></span>
-      </p>
-      <div class="hero-cta">
-        <a href="#arcade" class="btn btn-primary cursor-target">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-          Mainkan Arcade
-        </a>
-        <a href="#contact" class="btn btn-ghost cursor-target">Hubungi Saya</a>
-      </div>
-    </div>
-    <div class="scroll-hint">
-      <span>Scroll Down</span>
-      <div class="scroll-arrow"></div>
-    </div>
-  </section>
-
-  <!-- ===== ABOUT ===== -->
-  <section id="about">
-    <div class="container">
-      <div class="about-grid">
-        <!-- Left Column -->
-        <div class="about-info">
-          <p class="section-label">Tentang Saya</p>
-          <h2 class="section-title">Saya Gizzatara —<br>Creative di persimpangan <em>seni, ruang, & teknologi.</em></h2>
-          <p class="about-p">
-            Hybrid Designer berbasis di Madiun dengan ketertarikan kuat pada pengalaman yang bisa dirasakan secara fisik dan emosional. Saya percaya desain terbaik adalah yang memicu reaksi — bukan sekadar dilihat.
-          </p>
-          <p class="about-p">
-            Saya juga aktif bergerak sebagai <strong>Direktur Program</strong> di <a href="https://www.instagram.com/kongan.co/" target="_blank" class="instagram-link cursor-target">Kongan Kooperatif</a>, sebuah kolektif hibrida seni & kebudayaan di Madiun yang mengelola pameran seni, diskusi publik, dan residensi riset budaya lokal.
-          </p>
-          <div class="skills-grid">
-            <span class="skill-tag cursor-target">Spatial Design (3D)</span>
-            <span class="skill-tag cursor-target">Event Production</span>
-            <span class="skill-tag cursor-target">Art Exhibition</span>
-            <span class="skill-tag cursor-target">Visual Branding</span>
-            <span class="skill-tag cursor-target">Web Immersive</span>
-            <span class="skill-tag cursor-target">Three.js</span>
-            <span class="skill-tag cursor-target">MediaPipe / AI</span>
-            <span class="skill-tag cursor-target">3D / Blender</span>
-            <span class="skill-tag cursor-target">Creative Coding</span>
-          </div>
-        </div>
-        <!-- Right Column (Stats) -->
-        <div class="about-stats">
-          <div class="stat-card">
-            <div class="stat-num">5+</div>
-            <div class="stat-label">Tahun pengalaman desain & multimedia</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-num">3D</div>
-            <div class="stat-label">Simulasi tata ruang & layout panggung</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-num">AI</div>
-            <div class="stat-label">Gesture control via MediaPipe & webcam</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== DEDICATED ARCADE PLAYGROUND ===== -->
-  <section id="arcade">
-    <div class="container">
-      <p class="section-label">Arcade Playzone</p>
-      <h2 class="section-title">Generative Playground</h2>
-      <p class="section-sub">
-        Terbang bebas melingkari asteroid di tengah menggunakan keyboard. Moncong pesawat otomatis mengunci target! Tembak untuk mengikis asteroid perlahan sampai hancur.
-      </p>
-      
-      <div id="game-container" class="cursor-target">
-        <!-- Game HUD Overlays -->
-        <div class="game-hud">
-          <div class="hud-item">SCORE: <span id="game-score">0</span></div>
-          <div class="hud-item">BOSS HP: <span id="game-targets">100%</span></div>
-        </div>
-        
-        <!-- Game Canvas -->
-        <canvas id="playground-canvas"></canvas>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== PROJECTS ===== -->
-  <section id="projects">
-    <div class="container">
-      <p class="section-label">Proyek</p>
-      <h2 class="section-title">Yang Sudah Dibuat</h2>
-      <p class="section-sub">
-        Kumpulan proyek interaktif — beberapa live di internet, beberapa masih dalam eksperimen.
-      </p>
-
-      <div class="projects-grid">
-        <!-- Proyek 1: Pesawat Pesawatan -->
-        <div class="project-card cursor-target">
-          <div class="project-thumb project-gradient-1">
-            <div class="project-thumb-inner">🛩️</div>
-          </div>
-          <div class="project-body">
-            <div class="project-tags">
-              <span class="project-tag">Three.js</span>
-              <span class="project-tag">MediaPipe</span>
-              <span class="project-tag">Gesture Control</span>
-            </div>
-            <h3 class="project-name">Pesawat Pesawatan</h3>
-            <p class="project-desc">
-              Game terbang free-flight imersif di browser. Kendalikan biplane mengelilingi dunia kecil menggunakan gestur badan & mulut lewat webcam. Buka mulut = gas. 🤙
-            </p>
-            <div class="project-footer">
-              <span class="project-link disabled">🛠️ Maintenance</span>
-              <span class="project-status wip">WIP</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Proyek 2: Habisin Duit BGN -->
-        <div class="project-card cursor-target" onclick="window.open('https://habisinduitbgn.web.app', '_blank')">
-          <div class="project-thumb" style="background: url('habisin dut bgn thumnail.png') center/cover no-repeat;">
-          </div>
-          <div class="project-body">
-            <div class="project-tags">
-              <span class="project-tag">Interactive Web</span>
-              <span class="project-tag">Firebase</span>
-            </div>
-            <h3 class="project-name">Habisin Duit BGN</h3>
-            <p class="project-desc">
-              Simulasi interaktif belanja anggaran pemerintah. Experience web yang engaging untuk memahami skala besar sebuah angka belanja secara real-time.
-            </p>
-            <div class="project-footer">
-              <a href="https://habisinduitbgn.web.app" target="_blank" class="project-link cursor-target" onclick="event.stopPropagation()">
-                Buka Live
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </a>
-              <span class="project-status live">● Live</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Proyek 3: Dukun Digital -->
-        <div class="project-card cursor-target">
-          <div class="project-thumb project-gradient-2">
-            <div class="project-thumb-inner">🔮</div>
-          </div>
-          <div class="project-body">
-            <div class="project-tags">
-              <span class="project-tag">Interactive</span>
-              <span class="project-tag">Firebase</span>
-            </div>
-            <h3 class="project-name">Dukun Digital</h3>
-            <p class="project-desc">
-              Pengalaman web mistis dan interaktif — ramalan digital dengan estetika supernatural yang dibalut dalam interface modern yang tidak biasa.
-            </p>
-            <div class="project-footer">
-              <span class="project-link disabled">🛠️ Maintenance</span>
-              <span class="project-status wip">WIP</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Proyek 4: Samudera Harapan -->
-        <div class="project-card cursor-target" onclick="window.open('https://samudera-harapan.onrender.com/display.html', '_blank')">
-          <div class="project-thumb" style="background: url('samudera harapan.png') center/cover no-repeat;">
-          </div>
-          <div class="project-body">
-            <div class="project-tags">
-              <span class="project-tag">Three.js</span>
-              <span class="project-tag">WebSocket</span>
-              <span class="project-tag">Interactive 3D</span>
-            </div>
-            <h3 class="project-name">Samudera Harapan</h3>
-            <p class="project-desc">
-              Akuarium interaktif 3D pameran fisik di Pancer Pacitan. Pengunjung menggambar ikan & menulis doa di HP mereka, lalu mengirimkannya secara real-time ke layar display.
-            </p>
-            <div class="project-footer">
-              <a href="https://samudera-harapan.onrender.com/display.html" target="_blank" class="project-link cursor-target" onclick="event.stopPropagation()">
-                Buka Live
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </a>
-              <span class="project-status live">● Live</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Proyek 5: Roh Halus -->
-        <div class="project-card cursor-target" onclick="window.open('/roh-halus/', '_blank')">
-          <div class="project-thumb" style="background: url('roh-halus.png') center/cover no-repeat;">
-          </div>
-          <div class="project-body">
-            <div class="project-tags">
-              <span class="project-tag">WebGL</span>
-              <span class="project-tag">Three.js</span>
-              <span class="project-tag">GPGPU</span>
-            </div>
-            <h3 class="project-name">Roh Halus</h3>
-            <p class="project-desc">
-              Simulasi interaktif aliran partikel menggunakan komputasi GPGPU murni di browser. Memproses ratusan ribu partikel secara paralel menggunakan custom physics shader.
-            </p>
-            <div class="project-footer">
-              <a href="/roh-halus/" target="_blank" class="project-link cursor-target" onclick="event.stopPropagation()">
-                Buka Live
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </a>
-              <span class="project-status live">● Live</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Proyek 6: Hybrid Ragdoll Demo -->
-        <div class="project-card cursor-target" onclick="window.open('https://gizzatara.github.io/ragdoll-cannon-js/', '_blank')">
-          <div class="project-thumb" style="background: url('ragdoll-thumb.png') center/cover no-repeat;">
-          </div>
-          <div class="project-body">
-            <div class="project-tags">
-              <span class="project-tag">Three.js</span>
-              <span class="project-tag">Cannon.js</span>
-              <span class="project-tag">Physics</span>
-            </div>
-            <h3 class="project-name">Ragdoll Cannon.js</h3>
-            <p class="project-desc">
-              8 karakter ragdoll berjalan dengan physics skeleton + procedural walking. Player bisa dikontrol pakai WASD + mouse aim, lengkap dengan lompatan fisika dan simulasi play/pause.
-            </p>
-            <div class="project-footer">
-              <a href="https://gizzatara.github.io/ragdoll-cannon-js/" target="_blank" class="project-link cursor-target" onclick="event.stopPropagation()">
-                Buka Live
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </a>
-              <span class="project-status live">● Live</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== CONTACT ===== -->
-  <section id="contact">
-    <div class="container">
-      <div class="contact-box">
-        <h2 class="contact-title shiny-text">Mari Kolaborasi</h2>
-        <p class="contact-p">
-          Apakah Anda ingin membuat pameran interaktif, tata ruang 3D, atau website kreatif? Hubungi saya.
+  <!-- Minimal HUD Layer Over WebGL Canvas -->
+  <div class="hud-layer">
+    <!-- Top HUD Bar -->
+    <header class="hud-top">
+      <div class="brand-block interactive">
+        <h1 class="brand-name">
+          GIZZATARA
+          <span class="badge-tag">MADIUN, ID</span>
+        </h1>
+        <p class="brand-sub">
+          HYBRID DESIGNER &amp; CREATIVE TECHNOLOGIST
         </p>
-        <div class="contact-links">
-          <a href="mailto:gizzatara@gmail.com" class="btn btn-primary cursor-target">gizzatara@gmail.com</a>
-          <a href="https://instagram.com/gizzatara" target="_blank" class="btn btn-ghost cursor-target">Instagram</a>
+      </div>
+
+      <div class="top-telemetry">
+        <div class="telemetry-item">LOC: <strong>7.6298° S, 111.5239° E</strong></div>
+        <div class="telemetry-item">SYS: <strong>WEBGL · 60FPS</strong></div>
+        <div class="interactive">
+          <button class="btn-hud" id="btnAudioToggle" onclick="toggleAudio()" aria-label="Toggle Sound System">SOUND: OFF</button>
         </div>
+      </div>
+    </header>
+
+    <!-- Bottom HUD Bar -->
+    <footer class="hud-bottom">
+      <!-- Live Web Projects Index Navigation (Hanya Web yang Sudah Jalan) -->
+      <nav class="project-index interactive" aria-label="Selected Live Projects">
+        <div class="index-header">SELECTED LIVE WORKS [04]</div>
+        <button class="project-node-btn" onclick="focusProject(0)">
+          <span><span class="node-idx">01</span>Samudera Harapan</span>
+          <span class="node-tag">THREE.JS / EXHIBITION</span>
+        </button>
+        <button class="project-node-btn" onclick="focusProject(1)">
+          <span><span class="node-idx">02</span>Roh Halus</span>
+          <span class="node-tag">GPGPU / SHADERS</span>
+        </button>
+        <button class="project-node-btn" onclick="focusProject(2)">
+          <span><span class="node-idx">03</span>Habisin Duit BGN</span>
+          <span class="node-tag">SATIRE / INTERACTIVE</span>
+        </button>
+        <button class="project-node-btn" onclick="focusProject(3)">
+          <span><span class="node-idx">04</span>Ragdoll Cannon.js</span>
+          <span class="node-tag">PHYSICS / KINEMATICS</span>
+        </button>
+      </nav>
+
+      <!-- Cultural Context & Kongan Kooperatif Anchor -->
+      <div class="context-block interactive">
+        <div class="kongan-statement">
+          Program Director di <strong>Kongan Kooperatif</strong>, Madiun.<br>
+          Menghubungkan komputasi grafis interaktif dengan pameran seni rupa fisik dan wacana publik.
+        </div>
+        <div class="action-links">
+          <a href="assets/docs/creative-log-gizzatara.pdf" target="_blank" class="link-pdf">CREATIVE LOG (PDF) ↗</a>
+          <a href="mailto:gizzatara@gmail.com">GIZZATARA@GMAIL.COM</a>
+          <a href="https://instagram.com/gizzatara" target="_blank" rel="noopener">INSTAGRAM</a>
+          <a href="https://github.com/gizzatara" target="_blank" rel="noopener">GITHUB</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Minimalist Project Inspector Drawer / Modal (Tanpa Gambar - Pure Typographic & Specs) -->
+  <aside class="project-modal" id="projectModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <button class="modal-close" onclick="closeModal()" aria-label="Tutup Panel">✕</button>
+    <div class="modal-cat" id="mCat">PHYSICAL EXHIBITION &amp; 3D DISPLAY</div>
+    <h2 class="modal-title" id="mTitle">Samudera Harapan</h2>
+    <p class="modal-desc" id="mDesc">
+      Akuarium 3D interaktif yang diproyeksikan langsung ke dinding galeri di Pancer Pacitan. Pengunjung menggambar biota dan menulis doa via smartphone, disinkronkan langsung via WebSocket ke layar pameran bersama.
+    </p>
+    <div class="modal-specs">
+      <div class="spec-row">
+        <span>ENGINE / FRAMEWORK</span>
+        <strong id="mStack">Three.js / WebSocket / Node</strong>
+      </div>
+      <div class="spec-row">
+        <span>LOCATION / YEAR</span>
+        <strong id="mLoc">Pancer Pacitan, 2026</strong>
+      </div>
+      <div class="spec-row">
+        <span>DISCIPLINE</span>
+        <strong id="mRole">Spatial Design &amp; Creative Tech</strong>
+      </div>
     </div>
-  </section>
+    <a href="#" target="_blank" rel="noopener" class="btn-launch" id="mLink">BUKA LIVE WEB ↗</a>
+  </aside>
 
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <p>© 2026 Gizzatara — Dibuat dengan maen maen Antigravity</p>
-  </footer>
-
+  <!-- Script Engine -->
   <script src="script.js"></script>
 </body>
 </html>
