@@ -849,7 +849,7 @@
             <div class="jm"><div class="num">${j.b_ing.toFixed(1)}</div><div class="lbl">B. Inggris</div></div>
           </div>
           <div class="jur-foot">
-            <span>MVP: <strong>${j.top_student}</strong> (${j.top_score.toFixed(1)})</span>
+            <span>Terbaik: <strong>${j.top_student}</strong> (${j.top_score.toFixed(1)})</span>
             <span>${j.n} siswa &bull; ${diffTxt}</span>
           </div>
         </div>
@@ -857,9 +857,10 @@
     }).join('');
 
     // 3. Podium Top 3 Students
+    const kabNote = ['#17 Kab. • #5 B.Ing Kab.', '#58 Kab. • #1 Kecantikan', '#201 Kab. • #3 Pemasaran'];
     document.getElementById('podiumBox').innerHTML = SISWA_PGRI.slice(0, 3).map((s, i) => `
       <div class="pod-card ${i===0 ? 'first' : ''}">
-        <div class="pod-rank">Peringkat #${s.rank} Sekolah &bull; ${s.code}</div>
+        <div class="pod-rank">Peringkat #${s.rank} Sekolah &bull; ${s.code} <span style="color:var(--teal);font-weight:700;">(${kabNote[i]})</span></div>
         <div class="pod-name">${s.nama}</div>
         <div class="pod-score">${s.rata5.toFixed(2)}</div>
         <div style="font-size:0.75rem;color:var(--muted);">B.Ing: ${s.b_ing.toFixed(1)} | Kejuruan: ${s.kejuruan.toFixed(1)} | PKK: ${s.pkk.toFixed(1)}</div>
@@ -941,7 +942,7 @@
         return `
           <tr class="${isPgri ? 'pgri-highlight' : ''}">
             <td class="num"><strong>${idx + 1}</strong></td>
-            <td><strong>${s.nama}</strong>${isPgri ? ' (Sekolah Kita)' : ''}</td>
+            <td><strong>${s.nama}</strong></td>
             <td><span class="status-badge st-${s.status}">${s.status}</span></td>
             <td class="num">${s.hadir}</td>
             <td class="num"><strong>${fmt(s.gab)}</strong></td>
